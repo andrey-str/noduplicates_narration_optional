@@ -1,13 +1,14 @@
-use std::alloc::{alloc as raw_alloc, Layout};
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use rmp_serde::{from_slice, to_vec};
 use rustledger_plugin_types::{
     AmountData, CostData, DirectiveData, DirectiveWrapper, PluginError, PluginInput,
     PluginOp, PluginOutput, PostingData, PriceAnnotationData, TransactionData,
 };
+
+mod wasm_plugin;
+use wasm_plugin::wasm_plugin_main;
 
 const ABSENT: u8 = 0;
 const PRESENT: u8 = 1;
@@ -32,7 +33,7 @@ struct Duplicate {
     narration: String,
 }
 
-fn run(input: PluginInput) -> PluginOutput {
+fn process(input: PluginInput) -> PluginOutput {
     let directive_count = input.directives.len();
     let config = match parse_config(input.config.as_deref()) {
         Ok(config) => config,
@@ -274,27 +275,8 @@ fn hash_option_string<H: Hasher>(value: &Option<String>, hasher: &mut H) {
     }
 }
 
-#[no_mangle]
-pub extern "C" fn alloc(size: u32) -> *mut u8 {
-    unsafe {
-        let layout = Layout::from_size_align(size as usize, 1).unwrap();
-        raw_alloc(layout)
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn process(input_ptr: u32, input_len: u32) -> u64 {
-    let input_bytes = unsafe {
-        std::slice::from_raw_parts(input_ptr as *const u8, input_len as usize)
-    };
-    let input: PluginInput = from_slice(input_bytes).unwrap();
-    let output = run(input);
-    let output_bytes = to_vec(&output).unwrap();
-    let output_ptr = alloc(output_bytes.len() as u32) as u32;
-    unsafe {
-        std::ptr::copy_nonoverlapping(output_bytes.as_ptr(), output_ptr as *mut u8, output_bytes.len());
-    }
-    ((output_ptr as u64) << 32) | (output_bytes.len() as u64)
+wasm_plugin_main! {
+    process: process,
 }
 
 #[cfg(test)]
@@ -537,7 +519,7 @@ mod tests {
             config: Some("include_narration=false".to_string()),
         };
 
-        let output = run(input);
+        let output = process(input);
         assert_eq!(output.ops.len(), 2);
         assert_eq!(output.errors.len(), 1);
     }
