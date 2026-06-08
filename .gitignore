@@ -1,0 +1,49 @@
+# Rust build artifacts
+/target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# WASM-specific
+*.wasm
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# OS-specific
+.DS_Store
+Thumbs.db
+.directory
+.AppleDouble
+.LSOverride
+*.stackdump
+
+# Development
+.env
+.env.local
+.env.*.local
+
+# Backup files
+*.bak
+*.tmp
+*.orig
